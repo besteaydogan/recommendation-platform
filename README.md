@@ -2,6 +2,28 @@
 
 Recommendation Platform is a Java 21/Spring Boot backend that turns product-view events into browsing history and personalized product recommendations. It demonstrates reliable Kafka ingestion, database-level idempotency, PostgreSQL ranking queries, observability, and automated testing in one containerized project.
 
+## One-command Kafka-to-API demo
+
+With Java 21 and Docker running, run this from the repository root on Windows PowerShell.
+
+```powershell
+.\mvnw.cmd '-Dtest=RecommendationDemoTests' test
+```
+
+On macOS or Linux, run `./mvnw -Dtest=RecommendationDemoTests test`.
+
+The demo starts fresh Kafka and PostgreSQL containers, applies the application migrations, and loads a small synthetic catalog and purchase history. It publishes the exact same product-view event twice, waits for the application consumer to commit both Kafka records, and checks that PostgreSQL contains one row for that message ID. It then calls the HTTP API and verifies the ordered personalized response. Docker pulls the images on the first run. Testcontainers removes the demo containers at the end.
+
+Expected output after the assertions pass.
+
+```text
+Kafka records consumed: 2 (same message ID)
+PostgreSQL rows for that message ID: 1
+GET /users/demo-reader/recommendations -> 200 {"user-id":"demo-reader","products":["book-05","book-02","book-01","book-03","book-04"],"type":"personalized"}
+```
+
+The fixture gives books different buyer counts and includes a more popular electronics product. The response shows that the user's browsing category limits the results before the books are ranked by distinct buyers.
+
 ## Project at a glance
 
 ### What does it do?
@@ -64,7 +86,7 @@ The finite file producer is disabled by default. Set `PRODUCT_VIEW_PRODUCER_ENAB
 .\mvnw.cmd clean package
 ```
 
-The suite contains unit, MVC, Kafka failure-handling, and PostgreSQL integration tests. Testcontainers-based tests require Docker. The verified suite currently contains 59 passing tests, and the included local load test processed 100,000 events with zero final lag, failures, or DLT records.
+The suite contains unit, MVC, Kafka failure-handling, PostgreSQL integration, and Kafka-to-API demo tests. Testcontainers-based tests require Docker. The included local load test processed 100,000 events with zero final lag, failures, or DLT records.
 
 Recommendation Platform is one deployable modular monolith. See [architecture details](docs/architecture.md) and [database details](docs/database.md).
 
